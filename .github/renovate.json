@@ -1,0 +1,43 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "customManagers": [
+    {
+      "customType": "regex",
+      "datasourceTemplate": "github-releases",
+      "depNameTemplate": "jdx/mise",
+      "extractVersionTemplate": "^v(?<version>.+)$",
+      "managerFilePatterns": ["/^\\.github/workflows/ci\\.yml$/"],
+      "matchStrings": ["MISE_VERSION: '(?<currentValue>[^']+)'"]
+    },
+    {
+      "customType": "regex",
+      "datasourceTemplate": "github-releases",
+      "depNameTemplate": "zizmorcore/zizmor",
+      "extractVersionTemplate": "^v(?<version>.+)$",
+      "managerFilePatterns": ["/^\\.github/workflows/zizmor\\.yml$/"],
+      "matchStrings": ["version: (?<currentValue>[0-9]+\\.[0-9]+\\.[0-9]+)"]
+    }
+  ],
+  "dependencyDashboard": true,
+  "enabledManagers": ["cargo", "custom.regex", "github-actions", "mise"],
+  "extends": [
+    "config:recommended",
+    "group:all",
+    "helpers:pinGitHubActionDigests",
+    "schedule:weekly"
+  ],
+  "includePaths": [".github/workflows/**", "Cargo.toml", "mise.toml"],
+  "minimumReleaseAge": "1 day",
+  "packageRules": [
+    {
+      "description": "The msrv task builds on the crate's rust-version, which changes only with Cargo.toml.",
+      "enabled": false,
+      "matchDepTypes": ["task-msrv-tools"],
+      "matchManagers": ["mise"]
+    }
+  ],
+  "rebaseWhen": "conflicted",
+  "semanticCommits": "enabled",
+  "timezone": "America/Managua",
+  "updateNotScheduled": false
+}

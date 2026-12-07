@@ -1,0 +1,30 @@
+[package]
+categories = ["database", "web-programming"]
+description = "Record and query audit events in Laravel Rust applications"
+edition = "2024"
+homepage = "https://hosmelq.com/docs/laravel-audit-logs-rust/v0.1/introduction/"
+include = ["/build.rs", "/database/migrations", "/docs", "/src", "Cargo.toml", "LICENSE.md", "README.md"]
+keywords = ["audit", "laravel", "logging"]
+license = "MIT"
+name = "laravel-audit-logs"
+readme = "README.md"
+repository = "https://github.com/hosmelq/laravel-audit-logs-rust"
+rust-version = "1.99"
+version = "0.1.0"
+
+[package.metadata.docs.rs]
+features = ["laravel-rust/database-sqlite"]
+
+[lib]
+name = "auditlog"
+
+[dependencies]
+async-trait = "0.1"
+laravel-rust = { default-features = false, features = ["database"], version = "0.3" }
+serde = { features = ["derive"], version = "1" }
+serde_json = "1"
+thiserror = "2"
+tokio = { features = ["rt"], version = "1" }
+
+[dev-dependencies]
+laravel-rust = { default-features = false, features = ["database-mysql", "database-postgres", "database-sqlite"], version = "0.3" }

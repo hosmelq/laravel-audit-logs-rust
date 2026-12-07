@@ -1,0 +1,116 @@
+name: Continuous Integration
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_call:
+
+concurrency:
+  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+
+permissions:
+  contents: read
+
+env:
+  MISE_VERSION: '2026.12.2'
+
+jobs:
+  msrv:
+    name: Rust 1.99
+
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up tools
+        uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+        with:
+          version: ${{ env.MISE_VERSION }}
+
+      - name: Build on Rust 1.99
+        run: mise run msrv
+
+  quality:
+    name: Tests and quality checks
+
+    runs-on: ubuntu-latest
+    services:
+      mariadb:
+        image: mariadb:11.7@sha256:fcc7fcd7114adb5d41f14d116b8aac45f94280d2babfbbb71b4782922ee6d8d4
+        env:
+          MARIADB_DATABASE: audit
+          MARIADB_ROOT_PASSWORD: test
+        ports: ["3307:3306"]
+        options: >-
+          --health-cmd "healthcheck.sh --connect --innodb_initialized"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+      mysql:
+        image: mysql:8.4@sha256:dda33f32f0a2dce4cdbf3ffc3ea4db2a99d8f3fa4f22ad41986995f5b9fa46e5
+        env:
+          MYSQL_DATABASE: audit
+          MYSQL_ROOT_PASSWORD: test
+        ports: ["3306:3306"]
+        options: >-
+          --health-cmd "mysqladmin ping -ptest"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+      postgres:
+        image: postgres:18@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
+        env:
+          POSTGRES_DB: audit
+          POSTGRES_PASSWORD: test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up tools
+        uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+        with:
+          version: ${{ env.MISE_VERSION }}
+
+      - name: Check formatting
+        run: cargo fmt --check
+
+      - name: Run Clippy
+        run: cargo clippy --locked --all-targets -- -D warnings
+
+      - name: Test on SQLite
+        run: cargo test --locked
+
+      - name: Test on PostgreSQL
+        run: cargo test --locked
+        env:
+          DATABASE_URL: postgres://postgres:test@127.0.0.1:5432/audit
+
+      - name: Test on MySQL
+        run: cargo test --locked
+        env:
+          DATABASE_URL: mysql://root:test@127.0.0.1:3306/audit
+
+      - name: Test on MariaDB
+        run: cargo test --locked
+        env:
+          DATABASE_URL: mariadb://root:test@127.0.0.1:3307/audit
+
+      - name: Build documentation
+        run: cargo doc --locked --no-deps --features laravel-rust/database-sqlite
+        env:
+          RUSTDOCFLAGS: -D warnings
+
+      - name: Package crate
+        run: cargo package --locked --features laravel-rust/database-sqlite
+
+      - name: Audit dependencies
+        run: cargo audit

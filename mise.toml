@@ -1,0 +1,8 @@
+[tasks.msrv]
+description = "Builds the crate on its minimum supported Rust version."
+run = "cargo build --locked --features laravel-rust/database-sqlite"
+tools = { rust = "1.99.0" }
+
+[tools]
+"cargo:cargo-audit" = "0.23.0"
+rust = { components = "clippy,rustfmt", version = "1.100.1" }

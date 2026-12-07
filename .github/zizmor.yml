@@ -1,0 +1,17 @@
+rules:
+  forbidden-uses:
+    config:
+      allow:
+        - actions/*
+        - jdx/mise-action
+        - nunomaduro/dev-null.sh/*
+        - rust-lang/crates-io-auth-action
+        - zizmorcore/zizmor-action
+  ref-version-mismatch:
+    ignore:
+      # dev-null.sh has no tags, so the pinned commit tracks its production branch.
+      - devnull.yml
+  unpinned-uses:
+    config:
+      policies:
+        '*': hash-pin
